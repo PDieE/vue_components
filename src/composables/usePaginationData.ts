@@ -69,18 +69,26 @@ export function usePaginationData<T>(
     }
   })
 
-  const { params, pageSize = 10, immediate = true } = { ...opts }
+  const { params, immediate = true } = { ...opts }
 
   const filterFormData = computed(() => {
     return params ? toValue(params) : {}
   })
 
   const page = shallowRef(1)
+  const pageSize = ref(opts?.pageSize ?? 10)
   const total = shallowRef(0)
   const list = ref<T[]>([])
   const status = shallowRef<'idle' | 'pending' | 'success' | 'error'>('idle')
 
-  function change(current: number) {
+  /**
+   * 更新分页并获取数据
+   * @param current 页码
+   * @param perPage 每页条数，省略时使用当前值
+   */
+  function change(current: number, perPage = pageSize.value) {
+    pageSize.value = perPage
+
     if (current === 1) {
       refresh()
       return
@@ -96,7 +104,7 @@ export function usePaginationData<T>(
   const fetchData = debounce(() => {
     status.value = 'pending'
 
-    const paginationParams = adapter.getPaginationParams(page.value, pageSize)
+    const paginationParams = adapter.getPaginationParams(page.value, pageSize.value)
 
     api({
       ...paginationParams,

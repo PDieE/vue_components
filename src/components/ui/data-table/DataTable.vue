@@ -184,20 +184,15 @@ function getFixedColumnStyle(column: VisibleColumn) {
 }
 
 /**
- * 获取表头插槽名称。
- * header 为字符串时使用标题本身，否则回退到列 id。
+ * 获取表头插槽名称，为列的 accessorKey 或回退的列 id 加上 header- 前缀。
  * @param header 表头实例
  */
 function getHeaderSlotName(
   header: ReturnType<typeof table.getHeaderGroups>[number]['headers'][number],
 ) {
-  const columnHeader = header.column.columnDef.header
+  const { column } = header
 
-  if (typeof columnHeader === 'string') {
-    return columnHeader
-  }
-
-  return header.column.id
+  return `header-${getAccessorKey(column.columnDef) ?? column.id}`
 }
 
 /**

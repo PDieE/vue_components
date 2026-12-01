@@ -1,16 +1,23 @@
-# 2026-11-20
+# 2026-12-01
 
 ### 🚀 Features
 
 - feat: [Components]修正`UiAlertDialogAction`组件`theme`参数的类型错误
 - feat: [Components]`UiDataTable`列配置里的`meta.visible`改为`MaybeRefOrGetter<boolean>`减少外部对`computed`的依赖
+- feat: [Components]`UiDataTable`的表头插槽命名改为`header-xxx`
 - feat: [Components]`UiUploadImage`的`重新上传`按钮尺寸缩小
+- feat: [Components]`UiPagination`样式优化
+- feat: [Components]`UiProgress`的`color`参数新增`warning`可选；背景色统一
+- feat: [Composables]新增`useListWithBoolean`，在有布尔值的情况下获取列表
+- feat: [Composables]新增`useTableSchemaFilter`，获取表格筛选、字段和操作配置
+- feat: [Composables]新增`usePaginationData`暴露的`pageSize`改为`Ref`；`change`函数新增`perPage`参数用于更新每页条数
 - feat: [Skills]`list-page`优化对筛选区域的限制要求
 
 ### 🐞 Bug Fixes
 
 ### 🚧 Others
 
+- chore: [18n]简短化点击上传的英文文本
 - chore: 增加`x18n`配置
 
 # 2026-11-20

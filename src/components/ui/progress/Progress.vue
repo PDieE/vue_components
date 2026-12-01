@@ -8,7 +8,10 @@ import { cn } from '@/lib/utils'
 
 const props = withDefaults(
   defineProps<
-    ProgressRootProps & { class?: HTMLAttributes['class']; color?: 'default' | 'brand' | 'error' }
+    ProgressRootProps & {
+      class?: HTMLAttributes['class']
+      color?: 'default' | 'brand' | 'warning' | 'error'
+    }
   >(),
   {
     modelValue: 0,
@@ -23,15 +26,7 @@ const delegatedProps = reactiveOmit(props, 'class')
   <ProgressRoot
     data-slot="progress"
     v-bind="delegatedProps"
-    :class="
-      cn(
-        'relative h-2 w-full overflow-hidden rounded-full',
-        props.color === 'default' ? 'bg-primary/20' : '',
-        props.color === 'brand' ? 'bg-brand-hover/5' : '',
-        props.color === 'error' ? 'bg-error' : '',
-        props.class,
-      )
-    "
+    :class="cn('relative h-2 w-full overflow-hidden rounded-full bg-[#F3F4F6]', props.class)"
   >
     <ProgressIndicator
       data-slot="progress-indicator"
@@ -39,6 +34,7 @@ const delegatedProps = reactiveOmit(props, 'class')
       :class="[
         props.color === 'default' ? 'bg-primary' : '',
         props.color === 'brand' ? 'bg-brand-hover' : '',
+        props.color === 'warning' ? 'bg-warning-foreground' : '',
         props.color === 'error' ? 'bg-error-foreground' : '',
       ]"
       :style="`transform: translateX(-${100 - (props.modelValue ?? 0)}%);`"
