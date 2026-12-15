@@ -115,6 +115,14 @@ export function usePaginationData<T>(
 
         page.value = Number(adapterRes.current)
         total.value = Number(adapterRes.total)
+
+        // 删除当前页最后一条数据等场景下，当前页可能会变成空页；回退到最后一个有效页重新获取。
+        if (adapterRes.records.length === 0 && page.value > 1) {
+          page.value = Math.max(1, Math.ceil(total.value / pageSize.value))
+          fetchData()
+          return
+        }
+
         list.value = adapterRes.records
 
         status.value = 'success'

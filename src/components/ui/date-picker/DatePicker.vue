@@ -7,6 +7,7 @@ import dayjs from 'dayjs'
 import { cloneDeep } from 'es-toolkit'
 import type { HtmlHTMLAttributes } from 'vue'
 
+import type { LayoutTypes } from '@/components/ui/calendar'
 import { useUiLocale } from '@/components/ui/config-provider'
 import type { WheelPickerGroupColumn, WheelPickerValue } from '@/components/ui/wheel-picker'
 import { cn } from '@/lib/utils'
@@ -36,6 +37,7 @@ const { t, locale } = useUiLocale()
 const {
   valueFormat,
   placeholder,
+  layout = 'month-and-year',
   clearable = true,
   disabled = false,
   readonly = false,
@@ -49,6 +51,8 @@ const {
   valueFormat?: string | 'timestamp' | 'msTimestamp'
   /** 占位符 */
   placeholder?: string
+  /** 日历标题中的年月下拉布局 */
+  layout?: LayoutTypes
   /** 是否可清空 */
   clearable?: boolean
   /** 是否禁用 */
@@ -351,6 +355,7 @@ const dateShow = computed(() => {
       <div class="flex">
         <UiCalendar
           v-model="innerValue"
+          :layout="layout"
           :default-placeholder="defaultPlaceholder"
           disable-days-outside-current-view
           :is-date-disabled="isDateDisabled"

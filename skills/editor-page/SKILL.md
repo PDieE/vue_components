@@ -4,7 +4,7 @@ description: 新建或调整 Vue 新增/编辑表单、编辑侧栏或编辑弹�
 license: MIT
 metadata:
   author: github.com/PDieE
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # 新增/编辑页面模板
@@ -49,6 +49,7 @@ metadata:
 
 - 除非特殊说明，每个 `UiFormItem` 都必须通过 `v-slot="{ componentField, errors }"` 获取并实际使用两者；录入组件绑定 `v-bind="componentField"`、`:disabled="submitting"`、`:aria-invalid="!!errors.length"`。业务自身禁用条件与 `submitting` 合并。
 - `UiFormItem` 的 `name` 与 schema 字段路径保持一致。动态数组按实际需要使用 `useFieldArray`，使用稳定的字段 key 和正确的索引路径。
+- 录入组件设置 `placeholder` 时，默认与对应 `UiFormItem` 的 `label` 文案一致。业务明确需要提示格式、示例或特殊操作时，可使用具体提示。
 - 若某个 `UiFormItem` 仅承载数组分组或 action 插槽，且输入由子级表单项管理，可按实际组件契约作为结构性例外；不要解构未使用的变量来凑模板。实际录入字段仍遵循完整绑定规则。
 - 不同时给同一录入组件叠加冲突的 `v-model` 与 `componentField`；特殊组件如需适配值或事件，依据实际契约保留等价的字段更新、校验和禁用行为。
 - 需要块级标题时使用 `UiSectionHeader`，标题和对应内容放在同一个 `<section>` 内；没有需求时不强加标题。
@@ -132,7 +133,7 @@ defineExpose({ show })
       <UiFormItem v-slot="{ componentField, errors }" label="名称" name="name" required>
         <UiInputApp
           v-bind="componentField"
-          placeholder="请输入名称"
+          placeholder="名称"
           :disabled="submitting"
           :aria-invalid="!!errors.length"
         />
