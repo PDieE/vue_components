@@ -25,7 +25,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
     v-slot="slotProps"
     data-slot="pagination"
     v-bind="forwarded"
-    :class="cn('flex w-full justify-end', props.class)"
+    :class="cn('relative flex w-full justify-end', props.class)"
   >
     <slot v-bind="slotProps"></slot>
   </PaginationRoot>

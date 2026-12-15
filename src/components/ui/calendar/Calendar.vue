@@ -7,9 +7,9 @@ import { createYear, createYearRange, toDate } from 'reka-ui/date'
 import type { HTMLAttributes, Ref } from 'vue'
 import { computed, toRaw, watch } from 'vue'
 
+import { useUiLocale } from '@/components/ui/config-provider'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
-import { useUiLocale } from '@/components/ui/config-provider'
 
 import type { LayoutTypes } from '.'
 import {
@@ -91,7 +91,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           {{ formatter.custom(toDate(date), { month: 'short' }) }}
         </div>
         <NativeSelect
-          class="text-xs h-8 pr-6 pl-2 text-transparent relative"
+          class="text-xs h-7 pr-6 pl-2 text-transparent relative"
           :model-value="date.month"
           @change="
             (e: Event) => {
@@ -121,7 +121,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
           {{ formatter.custom(toDate(date), { year: 'numeric' }) }}
         </div>
         <NativeSelect
-          class="text-xs h-8 pr-6 pl-2 text-transparent relative"
+          class="text-xs h-7 pr-6 pl-2 text-transparent relative"
           :model-value="date.year"
           @change="
             (e: Event) => {

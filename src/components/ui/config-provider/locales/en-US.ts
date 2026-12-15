@@ -1,6 +1,6 @@
 import type { UiMessages } from './types'
 
-export const enUS = {
+const enUS = {
   /** Shared messages */
   common: {
     cancel: 'Cancel',
@@ -112,7 +112,7 @@ export const enUS = {
     anyFile: 'All file formats are supported',
     anyImage: 'All image formats are supported',
     aspectRatio: 'Image aspect ratio: {width}:{height}',
-    click: 'Click to upload',
+    click: 'Upload',
     countReached: 'The limit of {count} files has been reached',
     deleteFile: 'Delete file',
     deleteImage: 'Delete image',
@@ -149,3 +149,6 @@ export const enUS = {
     viewImage: 'View image',
   },
 } as const satisfies UiMessages
+
+export { enUS }
+export default enUS
