@@ -1,3 +1,21 @@
+# 2026-12-21
+
+### 🚀 Features
+
+- feat: [Components]新增`UiAlertDialogDiscard`，通过初始值快照检测未保存的修改，并在关闭前提示继续编辑或放弃修改
+- feat: [Components]`UiDataTable`新增`row-detail`插槽，支持展开详情行和虚拟滚动，可通过`rowDetailMutex`限制为单行展开，通过`rowDetailNoCache`在收起后卸载详情内容
+- feat: [Components]新增`UiIconBoxSeeded`，根据`seed`从候选图标和内置配色中选取固定组合
+- feat: [Components]新增`UiLoadMore`，展示上拉提示、加载中、加载失败和无更多数据等状态，支持点击重试
+- feat: [Composables]`useStatus`改为必传`key`，目标状态值的类型由指定字段推断
+- feat: [Types]`MapOption`新增可选的`extra`字段，可通过泛型指定额外数据的类型
+- feat: [Skills]`editor-page`默认使用`UiAlertDialogDiscard`处理未保存修改的关闭确认，并规范文本必填与枚举校验的写法
+
+### 🐞 Bug Fixes
+
+- fix: [Components]`UiCombobox`将`aria-invalid`透传给触发按钮，并修复深色模式下的错误边框样式
+
+### 🚧 Others
+
 # 2026-12-15
 
 ### 🚀 Features

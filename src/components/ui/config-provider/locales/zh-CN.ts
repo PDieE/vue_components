@@ -12,6 +12,13 @@ const zhCN = {
     search: '搜索',
     unknown: '未知',
   },
+  /** UiAlertDialogDiscard */
+  alertDialogDiscard: {
+    cancel: '继续编辑',
+    confirm: '放弃修改',
+    description: '当前修改尚未保存。放弃后将丢弃本次修改，已保存的数据不变。',
+    title: '放弃未保存的修改？',
+  },
   /** UiCombobox, UiComboboxCascader */
   combobox: {
     noResults: '无结果',
@@ -25,7 +32,9 @@ const zhCN = {
   /** UiDataTable */
   dataTable: {
     collapse: '收起节点',
+    collapseDetail: '收起详情',
     expand: '展开节点',
+    expandDetail: '展开详情',
     selectAll: '选择全部',
     selectRow: '选择行',
   },
@@ -45,6 +54,13 @@ const zhCN = {
   input: {
     hidePassword: '隐藏密码',
     showPassword: '显示密码',
+  },
+  /** UiLoadMore */
+  loadMore: {
+    loading: '正在加载...',
+    nomore: '没有更多数据了',
+    prompt: '上拉加载更多',
+    retry: '加载失败，点击重试',
   },
   /** UiMapSelect, UiMapSelectContainer */
   mapSelect: {

@@ -14,6 +14,13 @@ const enUS = {
     search: 'Search',
     unknown: 'Unknown',
   },
+  /** UiAlertDialogDiscard */
+  alertDialogDiscard: {
+    cancel: 'Keep editing',
+    confirm: 'Discard changes',
+    description: 'Your unsaved changes will be lost. Previously saved data will be kept.',
+    title: 'Discard unsaved changes?',
+  },
   /** UiCombobox, UiComboboxCascader */
   combobox: {
     noResults: 'No results',
@@ -27,7 +34,9 @@ const enUS = {
   /** UiDataTable */
   dataTable: {
     collapse: 'Collapse row',
+    collapseDetail: 'Collapse row details',
     expand: 'Expand row',
+    expandDetail: 'Expand row details',
     selectAll: 'Select all',
     selectRow: 'Select row',
   },
@@ -47,6 +56,13 @@ const enUS = {
   input: {
     hidePassword: 'Hide password',
     showPassword: 'Show password',
+  },
+  /** UiLoadMore */
+  loadMore: {
+    loading: 'Loading...',
+    nomore: 'No more data',
+    prompt: 'Scroll down to load more',
+    retry: 'Loading failed. Click to retry',
   },
   /** UiMapSelect, UiMapSelectContainer */
   mapSelect: {

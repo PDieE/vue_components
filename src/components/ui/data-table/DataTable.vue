@@ -1,12 +1,23 @@
 <script setup lang="ts" generic="TData, TValue">
-import { MinusIcon, PlusIcon } from '@lucide/vue'
+import { ChevronRightIcon, MinusIcon, PlusIcon } from '@lucide/vue'
 import type { ColumnDef, ExpandedState, Row, RowSelectionState, Updater } from '@tanstack/vue-table'
 import { FlexRender, getCoreRowModel, getExpandedRowModel, useVueTable } from '@tanstack/vue-table'
 import type { VirtualItem } from '@tanstack/vue-virtual'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { useEventListener } from '@vueuse/core'
 import type { ComponentPublicInstance, HTMLAttributes } from 'vue'
-import { computed, nextTick, onMounted, ref, toValue, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  nextTick,
+  onBeforeUpdate,
+  onMounted,
+  reactive,
+  ref,
+  toValue,
+  useSlots,
+  useTemplateRef,
+  watch,
+} from 'vue'
 
 import { useUiLocale } from '@/components/ui/config-provider'
 import { valueUpdater } from '@/components/ui/table/utils'
@@ -59,9 +70,15 @@ const props = withDefaults(
     virtualScroll?: boolean
     /** 树配置 */
     tree?: Partial<DataTableTreeOptions<TData>>
+    /** 是否互斥展开详情行，默认允许同时展开多行。 */
+    rowDetailMutex?: boolean
+    /** 是否在收起后卸载详情内容，默认保留当前渲染范围内已挂载的详情。 */
+    rowDetailNoCache?: boolean
   }>(),
-  { loading: false, virtualScroll: false },
+  { loading: false, virtualScroll: false, rowDetailMutex: false },
 )
+
+const slots = useSlots()
 
 /**
  * ====================
@@ -167,8 +184,12 @@ const visibleColumns = computed(() => table.getVisibleLeafColumns())
 const tableRows = computed(() => table.getRowModel().rows)
 
 type VisibleColumn = (typeof visibleColumns.value)[number]
-type RenderedTableRow = {
+type TableBodyRow = {
   row: Row<TData>
+  key: string
+  detail?: true
+}
+type RenderedTableRow = TableBodyRow & {
   virtualItem?: VirtualItem
 }
 
@@ -537,6 +558,84 @@ watch(
 
 /**
  * ====================
+ *      详情行展开
+ * ====================
+ */
+/** 详情行使用独立的展开状态，树形展开仍由 TanStack Table 管理。 */
+const expandedDetailIds = ref(new Set<string>())
+const detailTransitions = reactive(new Map<string, 'enter' | 'leave'>())
+const mountedDetailIds = reactive(new Set<string>())
+const detailToggleColumnId = computed(() => {
+  const columns = visibleColumns.value
+  return columns.find((column) => !isRowSelectionColumn(column.columnDef))?.id ?? columns[0]?.id
+})
+
+function isDetailInRowModel(rowId: string) {
+  return expandedDetailIds.value.has(rowId) || detailTransitions.get(rowId) === 'leave'
+}
+
+function onDetailUnmounted(rowId: string) {
+  mountedDetailIds.delete(rowId)
+  clearDetailTransition(rowId, 'leave')
+}
+
+function toggleRowDetail(rowId: string) {
+  const ids = expandedDetailIds.value
+  if (ids.has(rowId)) {
+    closeRowDetail(rowId)
+    return
+  }
+
+  if (props.rowDetailMutex) ids.forEach(closeRowDetail)
+  detailTransitions.set(rowId, 'enter')
+  ids.add(rowId)
+  nextTick(() => clearDetailTransition(rowId, 'enter'))
+}
+
+function closeRowDetail(rowId: string) {
+  // 只保留已渲染的详情行，让虚拟滚动在收起动画期间测量其高度。
+  if (renderedRows.value.some(({ detail, row }) => detail && row.id === rowId)) {
+    detailTransitions.set(rowId, 'leave')
+  }
+  expandedDetailIds.value.delete(rowId)
+}
+
+function clearDetailTransition(rowId: string, phase: 'enter' | 'leave') {
+  if (detailTransitions.get(rowId) === phase) detailTransitions.delete(rowId)
+}
+
+watch(
+  () => props.rowDetailMutex,
+  (mutex) => {
+    if (!mutex) return
+
+    const ids = [...expandedDetailIds.value]
+    ids.slice(0, -1).forEach(closeRowDetail)
+  },
+)
+
+onBeforeUpdate(() => {
+  if (slots['row-detail']) return
+
+  expandedDetailIds.value.clear()
+  detailTransitions.clear()
+  mountedDetailIds.clear()
+})
+
+/** 将已展开的详情作为独立行，交给虚拟滚动测量。 */
+const tableBodyRows = computed<TableBodyRow[]>(() => {
+  const rows: TableBodyRow[] = []
+  for (const row of tableRows.value) {
+    rows.push({ row, key: `row:${row.id}` })
+    if (isDetailInRowModel(row.id)) {
+      rows.push({ row, key: `detail:${row.id}`, detail: true })
+    }
+  }
+  return rows
+})
+
+/**
+ * ====================
  *       虚拟滚动
  * ====================
  */
@@ -558,11 +657,11 @@ const virtualScrollEnabled = computed(
  */
 const rowVirtualizer = useVirtualizer(
   computed(() => ({
-    count: tableRows.value.length,
+    count: tableBodyRows.value.length,
     enabled: virtualScrollEnabled.value,
     // 初始预估行高；真实行高会在行渲染后通过 measureVirtualRow 重新测量。
     estimateSize: () => 60,
-    getItemKey: (index) => tableRows.value[index]?.id ?? index,
+    getItemKey: (index) => tableBodyRows.value[index]?.key ?? index,
     getScrollElement: getVirtualScrollElement,
     horizontal: false,
     // 上下额外渲染的行数，减少快速滚动时的空白感。
@@ -576,19 +675,23 @@ const virtualItems = computed(() =>
 )
 /** 实际交给模板渲染的行；未启用虚拟滚动或虚拟范围尚未生成时回退到全量行。 */
 const renderedRows = computed<RenderedTableRow[]>(() => {
-  if (!virtualScrollEnabled.value || virtualItems.value.length === 0) {
-    return tableRows.value.map((row) => ({ row }))
-  }
+  const rows: RenderedTableRow[] =
+    !virtualScrollEnabled.value || virtualItems.value.length === 0
+      ? tableBodyRows.value
+      : virtualItems.value.flatMap((virtualItem) => {
+          const row = tableBodyRows.value[virtualItem.index]
+          return row ? [{ ...row, virtualItem }] : []
+        })
+  if (props.rowDetailNoCache || mountedDetailIds.size === 0) return rows
 
-  return virtualItems.value.reduce<RenderedTableRow[]>((rows, virtualItem) => {
-    const row = tableRows.value[virtualItem.index]
-
-    if (row) {
-      rows.push({ row, virtualItem })
+  // 已收起的详情随数据行保留，同一个 key 让 Vue 复用实例。隐藏行不参与虚拟滚动测量。
+  return rows.flatMap<RenderedTableRow>((entry) => {
+    const { row, detail } = entry
+    if (detail || !mountedDetailIds.has(row.id) || isDetailInRowModel(row.id)) {
+      return [entry]
     }
-
-    return rows
-  }, [])
+    return [entry, { row, key: `detail:${row.id}`, detail: true }]
+  })
 })
 /** 视口上方未渲染行的占位高度，用普通 table row 撑起滚动空间。 */
 const virtualPaddingTop = computed(() => {
@@ -810,20 +913,45 @@ defineExpose({ expandAll, foldAll })
           <!--
             真实数据行：
             - data-index 供 TanStack Virtual 识别行索引。
+            - 隐藏详情仍可能被测量观察器访问，索引 -1 使虚拟滚动忽略该行。
             - ref 会把真实 tr 交给 measureVirtualRow，用于动态测量被内容撑高后的行高。
           -->
           <UiTableRow
-            v-for="{ row, virtualItem } in renderedRows"
-            :key="row.id"
-            :ref="measureVirtualRow"
-            :data-index="virtualItem?.index"
-            :data-state="row.getIsSelected() ? 'selected' : undefined"
-            :class="
-              treeOpts.expandTreeNodeOnClick && row.getCanExpand() ? 'cursor-pointer' : undefined
-            "
-            @click="handleTreeRowClick(row)"
+            v-for="{ row, key, detail, virtualItem } in renderedRows"
+            v-show="!detail || isDetailInRowModel(row.id)"
+            :key="key"
+            :ref="virtualItem ? measureVirtualRow : undefined"
+            :data-index="virtualItem?.index ?? (detail && virtualScrollEnabled ? -1 : undefined)"
+            :data-state="!detail && row.getIsSelected() ? 'selected' : undefined"
+            :class="[
+              detail && 'h-auto border-0 hover:bg-transparent',
+              !detail && treeOpts.expandTreeNodeOnClick && row.getCanExpand() && 'cursor-pointer',
+            ]"
+            @click="!detail && handleTreeRowClick(row)"
           >
             <UiTableCell
+              v-if="detail"
+              :colspan="visibleColumns.length"
+              class="h-auto bg-muted/30 p-0"
+            >
+              <Transition
+                name="row-detail"
+                :appear="detailTransitions.get(row.id) === 'enter'"
+                @after-leave="clearDetailTransition(row.id, 'leave')"
+                @vue:mounted="mountedDetailIds.add(row.id)"
+                @vue:unmounted="onDetailUnmounted(row.id)"
+              >
+                <div v-show="expandedDetailIds.has(row.id)" class="row-detail-panel">
+                  <div class="min-h-0 overflow-hidden">
+                    <div class="px-4 py-3">
+                      <slot name="row-detail" :record="row.original" />
+                    </div>
+                  </div>
+                </div>
+              </Transition>
+            </UiTableCell>
+            <UiTableCell
+              v-else
               v-for="(cell, cellIndex) in row.getVisibleCells()"
               :key="cell.id"
               :data-fixed="cell.column.getIsPinned() || undefined"
@@ -849,7 +977,11 @@ defineExpose({ expandAll, foldAll })
               :style="getFixedColumnStyle(cell.column)"
             >
               <div
-                :class="isTreeNodeCell(cellIndex) ? 'flex min-w-0 items-center' : undefined"
+                :class="{
+                  'flex min-w-0 items-center':
+                    isTreeNodeCell(cellIndex) ||
+                    (slots['row-detail'] && cell.column.id === detailToggleColumnId),
+                }"
                 :style="isTreeNodeCell(cellIndex) ? getTreeNodeStyle(row) : undefined"
               >
                 <UiButton
@@ -868,6 +1000,25 @@ defineExpose({ expandAll, foldAll })
                 >
                   <MinusIcon v-if="row.getIsExpanded()" class="size-3.5" />
                   <PlusIcon v-else class="size-3.5" />
+                </UiButton>
+                <UiButton
+                  v-if="slots['row-detail'] && cell.column.id === detailToggleColumnId"
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  class="mr-1 size-5 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+                  :aria-label="
+                    expandedDetailIds.has(row.id)
+                      ? t('dataTable.collapseDetail')
+                      : t('dataTable.expandDetail')
+                  "
+                  :aria-expanded="expandedDetailIds.has(row.id)"
+                  @click.stop="toggleRowDetail(row.id)"
+                >
+                  <ChevronRightIcon
+                    class="size-3.5 transition-transform duration-[180ms] motion-reduce:transition-none"
+                    :class="{ 'rotate-90': expandedDetailIds.has(row.id) }"
+                  />
                 </UiButton>
                 <template v-if="isRowSelectionColumn(cell.column.columnDef)">
                   <input
@@ -918,7 +1069,7 @@ defineExpose({ expandAll, foldAll })
                     ></slot>
                   </template>
                   <slot
-                    v-if="$slots[getCellSlotName(cell)]"
+                    v-if="getCellSlotName(cell) !== 'row-detail' && $slots[getCellSlotName(cell)]"
                     :name="getCellSlotName(cell)"
                     :cell="cell"
                     :column="cell.column"
@@ -930,7 +1081,9 @@ defineExpose({ expandAll, foldAll })
                   <FlexRender v-else :render="getCellContent(cell)" :props="cell.getContext()" />
                 </DataTableEllipsis>
                 <slot
-                  v-else-if="$slots[getCellSlotName(cell)]"
+                  v-else-if="
+                    getCellSlotName(cell) !== 'row-detail' && $slots[getCellSlotName(cell)]
+                  "
                   :name="getCellSlotName(cell)"
                   :cell="cell"
                   :column="cell.column"
@@ -981,3 +1134,31 @@ defineExpose({ expandAll, foldAll })
     </Transition>
   </UiScrollArea>
 </template>
+
+<style scoped>
+.row-detail-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr;
+}
+
+.row-detail-enter-active,
+.row-detail-leave-active {
+  transition:
+    grid-template-rows 180ms ease,
+    opacity 180ms ease;
+}
+
+.row-detail-enter-from,
+.row-detail-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row-detail-enter-active,
+  .row-detail-leave-active {
+    transition: none;
+  }
+}
+</style>

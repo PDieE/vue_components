@@ -1,4 +1,5 @@
 export { default as IconBox } from './IconBox.vue'
+export { default as IconBoxSeeded } from './IconBoxSeeded.vue'
 
 /** 图标背景与前景配色 */
 export const iconBoxColorVariants = {

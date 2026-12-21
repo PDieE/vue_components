@@ -185,6 +185,7 @@ defineExpose({ refetch })
         variant="outline"
         role="combobox"
         :aria-expanded="open"
+        :aria-invalid="$attrs['aria-invalid']"
         class="relative"
         :class="
           cn(
@@ -192,6 +193,7 @@ defineExpose({ refetch })
             readonly && 'cursor-default',
             multiple && selectedOptions.length && 'h-auto min-h-8 py-1',
             'disabled:bg-disabled disabled:border-input disabled:opacity-100 disabled:text-foreground-3',
+            'dark:aria-invalid:border-destructive',
             open && 'border-brand',
             props.class,
           )
